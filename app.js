@@ -8,7 +8,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 // =========================================================================
 const HERO_ITEM = {
   slug: 'hero',
-  name: 'Mateen Abbas',
+  name: 'Mateen',
   shortName: 'Hero',
   category: 'Web3 & Solana Builder',
   desc: 'Web3 & Solana builder, hackathon competitor, and volunteer crypto community support since 2022 (wallets, bridges, DeFi, exchanges).',
