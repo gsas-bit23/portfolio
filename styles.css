@@ -74,8 +74,8 @@ a:focus-visible {
 #webgl-canvas {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   display: block;
   z-index: 1;
   touch-action: none;
@@ -424,6 +424,8 @@ body.mode-grid #webgl-canvas {
   display: flex;
   flex-direction: column;
   gap: 11px;
+  isolation: isolate;
+  transform: translateZ(0);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
@@ -617,16 +619,12 @@ body.mode-grid #webgl-canvas {
   pointer-events: none;
 }
 
-.project-dock {
+.project-dock-wrap {
+  position: relative;
   pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
   border-radius: 999px;
+  overflow: hidden;
   background: rgba(8, 12, 23, 0.80);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -634,8 +632,56 @@ body.mode-grid #webgl-canvas {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
 }
 
+.project-dock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
 .project-dock::-webkit-scrollbar {
   display: none;
+}
+
+.dock-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  color: rgba(226, 236, 255, 0.78);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dock-fade-left {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 8px;
+  background: linear-gradient(90deg, rgba(8, 12, 23, 0.96) 24%, rgba(8, 12, 23, 0.65) 62%, transparent 100%);
+}
+
+.dock-fade-right {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 8px;
+  background: linear-gradient(270deg, rgba(8, 12, 23, 0.96) 24%, rgba(8, 12, 23, 0.65) 62%, transparent 100%);
+}
+
+.project-dock-wrap.can-scroll-left .dock-fade-left,
+.project-dock-wrap.can-scroll-right .dock-fade-right {
+  opacity: 1;
 }
 
 .dock-pill {
@@ -1067,7 +1113,7 @@ body.no-webgl .card-fallback-img {
     right: auto;
     left: 50%;
     transform: translateX(-50%);
-    bottom: 84px;
+    bottom: 78px;
     padding: 5px 7px;
     gap: 5px;
   }
@@ -1080,34 +1126,40 @@ body.no-webgl .card-fallback-img {
     top: auto;
     right: 12px;
     left: 12px;
-    bottom: 84px;
+    bottom: 78px;
     width: auto;
     max-width: none;
-    padding: 12px 14px;
-    gap: 8px;
+    padding: 10px 12px;
+    gap: 7px;
   }
 
   .focus-hud.is-compact {
     width: auto;
-    bottom: 84px;
+    bottom: 78px;
   }
 
   .hud-title {
-    font-size: 1.06rem;
+    font-size: 1.02rem;
   }
 
   .hud-desc {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+    line-height: 1.38;
+  }
+
+  .hud-links .link-btn {
+    padding: 5px 10px;
+    font-size: 0.76rem;
   }
 
   .hud-controls {
     gap: 5px;
-    padding-top: 7px;
+    padding-top: 6px;
   }
 
   .ctrl-btn {
-    padding: 5px 8px;
-    font-size: 0.71rem;
+    padding: 4px 8px;
+    font-size: 0.70rem;
   }
 
   .world-bottom {
@@ -1117,7 +1169,7 @@ body.no-webgl .card-fallback-img {
   }
 
   .project-dock {
-    padding: 5px;
+    padding: 5px 10px;
     gap: 4px;
   }
 

@@ -190,7 +190,9 @@ const gridBtnWireframe = document.getElementById('grid-btn-wireframe');
 const gridBtnLighting = document.getElementById('grid-btn-lighting');
 const gridBtnWorld = document.getElementById('grid-btn-world');
 const projectsGridEl = document.getElementById('projects-grid');
+const projectDockWrapEl = document.getElementById('project-dock-wrap');
 const projectDockEl = document.getElementById('project-dock');
+const worldBottomEl = document.querySelector('.world-bottom');
 
 const btnAbout = document.getElementById('btn-about');
 const aboutModal = document.getElementById('about-modal');
@@ -238,7 +240,16 @@ const camAnim = {
   endPos: new THREE.Vector3(),
   startTarget: new THREE.Vector3(),
   endTarget: new THREE.Vector3(),
+  startOffsetX: 0,
+  endOffsetX: 0,
+  startOffsetY: 0,
+  endOffsetY: 0,
 };
+
+let curViewOffsetX = 0;
+let curViewOffsetY = 0;
+let lastRendererW = 0;
+let lastRendererH = 0;
 
 // =========================================================================
 // STATIC DOM BUILDERS (Dock + Grid Cards + Floating Labels)
@@ -268,12 +279,37 @@ function buildDock() {
   updateDockActive();
 }
 
-function updateDockActive() {
+function updateDockScrollHints() {
+  if (!projectDockWrapEl || !projectDockEl) return;
+  const maxScroll = projectDockEl.scrollWidth - projectDockEl.clientWidth;
+  if (maxScroll <= 3) {
+    projectDockWrapEl.classList.remove('can-scroll-left', 'can-scroll-right');
+    return;
+  }
+  projectDockWrapEl.classList.toggle('can-scroll-left', projectDockEl.scrollLeft > 4);
+  projectDockWrapEl.classList.toggle('can-scroll-right', projectDockEl.scrollLeft < maxScroll - 4);
+}
+
+function updateDockActive(scrollBehavior = 'smooth') {
+  let activeBtn = null;
   projectDockEl.querySelectorAll('.dock-pill').forEach((btn) => {
     const active = btn.dataset.slug === state.focusedSlug;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-current', active ? 'true' : 'false');
+    if (active) activeBtn = btn;
   });
+
+  // Scroll the active pill smoothly into the center of the horizontal dock
+  if (activeBtn && projectDockEl.scrollWidth > projectDockEl.clientWidth + 2) {
+    const targetLeft =
+      activeBtn.offsetLeft - (projectDockEl.clientWidth - activeBtn.offsetWidth) * 0.5;
+    const clampedLeft = Math.max(
+      0,
+      Math.min(targetLeft, projectDockEl.scrollWidth - projectDockEl.clientWidth)
+    );
+    projectDockEl.scrollTo({ left: clampedLeft, behavior: scrollBehavior });
+  }
+  requestAnimationFrame(updateDockScrollHints);
 }
 
 function buildGridCardsDOM() {
@@ -387,6 +423,42 @@ function sanitizeAndRegisterGLB(root, options = {}) {
   return Math.round(triCount);
 }
 
+function applyEntryVisibility(entry) {
+  if (entry.vis <= 0.015) {
+    entry.anchor.visible = false;
+    return;
+  }
+  entry.anchor.visible = true;
+  const scale = 0.84 + 0.16 * entry.vis;
+  entry.spinGroup.scale.setScalar(scale);
+
+  const isFull = entry.vis >= 0.99;
+  for (const mat of entry.materials) {
+    const o = mat.userData._orig;
+    if (!o) continue;
+    const prevTransparent = mat.transparent;
+    if (isFull) {
+      if (state.wireframe) {
+        mat.transparent = true;
+        mat.opacity = 0.62;
+        mat.depthWrite = o.depthWrite;
+      } else {
+        mat.transparent = o.transparent;
+        mat.opacity = o.opacity;
+        mat.depthWrite = o.depthWrite;
+      }
+    } else {
+      const baseOpacity = state.wireframe ? 0.62 : o.opacity;
+      mat.transparent = true;
+      mat.opacity = baseOpacity * entry.vis;
+      mat.depthWrite = false;
+    }
+    if (mat.transparent !== prevTransparent) {
+      mat.needsUpdate = true;
+    }
+  }
+}
+
 function applyWireframeState(on) {
   state.wireframe = on;
   trackedMaterials.forEach((mat) => {
@@ -415,6 +487,9 @@ function applyWireframeState(on) {
     mat.needsUpdate = true;
   });
 
+  // Preserve current focus fade state on world entries
+  worldEntries.forEach((entry) => applyEntryVisibility(entry));
+
   syncControlButtons();
 }
 
@@ -423,22 +498,28 @@ function applyLightingMode(mode) {
   const isStudio = mode === 'studio';
 
   if (renderer) {
-    renderer.toneMappingExposure = isStudio ? 1.04 : 0.90;
+    renderer.toneMappingExposure = isStudio ? 0.88 : 0.90;
   }
 
   if (worldScene && worldLights) {
     if (isStudio) {
-      worldScene.background = new THREE.Color(0x0d1424);
-      worldScene.fog = new THREE.FogExp2(0x0d1424, 0.013);
-      worldScene.environmentIntensity = 1.15;
-      worldLights.hemi.color.setHex(0xffffff);
-      worldLights.hemi.groundColor.setHex(0x202c44);
-      worldLights.hemi.intensity = 0.95;
-      worldLights.key.color.setHex(0xffffff);
-      worldLights.key.intensity = 2.4;
-      worldLights.teal.intensity = 1.1;
-      worldLights.purple.intensity = 1.1;
-      worldLights.centerGlow.intensity = 8;
+      // Clean, neutral dark-studio lighting with readable dark obsidian surfaces (no white blowout)
+      worldScene.background = new THREE.Color(0x141923);
+      worldScene.fog = new THREE.FogExp2(0x141923, 0.011);
+      worldScene.environmentIntensity = 0.42;
+      worldLights.hemi.color.setHex(0xeef3fa);
+      worldLights.hemi.groundColor.setHex(0x141922);
+      worldLights.hemi.intensity = 0.36;
+      worldLights.key.color.setHex(0xfff7ec);
+      worldLights.key.intensity = 1.32;
+      worldLights.teal.color.setHex(0xc8d8ee);
+      worldLights.teal.intensity = 0.56;
+      worldLights.purple.color.setHex(0xefe3d4);
+      worldLights.purple.intensity = 0.46;
+      worldLights.centerGlow.color.setHex(0xe6edf8);
+      worldLights.baseCenterGlow = 2.2;
+      worldLights.centerGlow.intensity =
+        state.focusedSlug === 'overview' ? 2.2 : state.focusedSlug === 'hero' ? 1.8 : 0.6;
     } else {
       worldScene.background = new THREE.Color(0x050811);
       worldScene.fog = new THREE.FogExp2(0x050811, 0.016);
@@ -448,26 +529,41 @@ function applyLightingMode(mode) {
       worldLights.hemi.intensity = 0.26;
       worldLights.key.color.setHex(0xd4eeff);
       worldLights.key.intensity = 1.45;
+      worldLights.teal.color.setHex(0x14f195);
       worldLights.teal.intensity = 2.6;
+      worldLights.purple.color.setHex(0x9945ff);
       worldLights.purple.intensity = 2.4;
-      worldLights.centerGlow.intensity = 18;
+      worldLights.centerGlow.color.setHex(0x14f195);
+      worldLights.baseCenterGlow = 11.5;
+      worldLights.centerGlow.intensity =
+        state.focusedSlug === 'overview' ? 11.5 : state.focusedSlug === 'hero' ? 6.5 : 2.2;
     }
   }
 
   gridCards.forEach((gc) => {
     if (isStudio) {
-      gc.scene.background = new THREE.Color(0x101728);
-      gc.scene.environmentIntensity = 1.15;
-      gc.lights.key.color.setHex(0xffffff);
-      gc.lights.key.intensity = 2.3;
-      gc.lights.rimA.intensity = 9;
-      gc.lights.rimB.intensity = 9;
+      gc.scene.background = new THREE.Color(0x151a24);
+      gc.scene.environmentIntensity = 0.56;
+      gc.lights.hemi.color.setHex(0xeef3fa);
+      gc.lights.hemi.groundColor.setHex(0x161b26);
+      gc.lights.hemi.intensity = 0.42;
+      gc.lights.key.color.setHex(0xfff7ec);
+      gc.lights.key.intensity = 1.48;
+      gc.lights.rimA.color.setHex(0xc8d8ee);
+      gc.lights.rimA.intensity = 4.6;
+      gc.lights.rimB.color.setHex(0xf0e4d6);
+      gc.lights.rimB.intensity = 3.6;
     } else {
       gc.scene.background = new THREE.Color(0x080c17);
       gc.scene.environmentIntensity = 0.52;
+      gc.lights.hemi.color.setHex(0xa0c4ff);
+      gc.lights.hemi.groundColor.setHex(0x0a0f1e);
+      gc.lights.hemi.intensity = 0.55;
       gc.lights.key.color.setHex(0xdaf4ff);
       gc.lights.key.intensity = 1.85;
+      gc.lights.rimA.color.setHex(0x14f195);
       gc.lights.rimA.intensity = 18;
+      gc.lights.rimB.color.setHex(0x9945ff);
       gc.lights.rimB.intensity = 16;
     }
   });
@@ -571,9 +667,158 @@ function cloneForGridCard(rawSource, item) {
   return pivot;
 }
 
+function computeLocalTightBounds(anchor, spinGroup) {
+  anchor.updateMatrixWorld(true);
+  const invAnchor = new THREE.Matrix4().copy(anchor.matrixWorld).invert();
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const m = new THREE.Matrix4();
+
+  spinGroup.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+    m.multiplyMatrices(invAnchor, obj.matrixWorld);
+    const pos = obj.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      box.expandByPoint(v);
+    }
+  });
+
+  const center = new THREE.Vector3();
+  box.getCenter(center);
+  center.x = 0;
+  center.z = 0;
+
+  let maxR2 = 0;
+  spinGroup.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+    m.multiplyMatrices(invAnchor, obj.matrixWorld);
+    const pos = obj.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      const d2 = v.distanceToSquared(center);
+      if (d2 > maxR2) maxR2 = d2;
+    }
+  });
+
+  return {
+    centerY: center.y,
+    radius: Math.max(Math.sqrt(maxR2), 0.85),
+    minY: box.min.y,
+    maxY: box.max.y,
+  };
+}
+
+function collectEntryMaterials(root) {
+  const set = new Set();
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach((m) => {
+      if (m && m.userData._orig) set.add(m);
+    });
+  });
+  return Array.from(set);
+}
+
 // =========================================================================
 // CAMERA FRAMING & FLY-TO ANIMATION
 // =========================================================================
+function applyCameraViewOffset(ox, oy) {
+  curViewOffsetX = ox;
+  curViewOffsetY = oy;
+  if (!worldCamera) return;
+  const w = Math.max(canvas.clientWidth || window.innerWidth, 1);
+  const h = Math.max(canvas.clientHeight || window.innerHeight, 1);
+  worldCamera.aspect = w / h;
+  if (Math.abs(ox) > 0.25 || Math.abs(oy) > 0.25) {
+    worldCamera.setViewOffset(w, h, ox, oy, w, h);
+  } else {
+    worldCamera.clearViewOffset();
+  }
+  worldCamera.updateProjectionMatrix();
+}
+
+function syncRendererSize() {
+  if (!renderer || !worldCamera) return { vw: window.innerWidth, vh: window.innerHeight };
+  const vw = Math.max(canvas.clientWidth || window.innerWidth, 1);
+  const vh = Math.max(canvas.clientHeight || window.innerHeight, 1);
+  if (vw !== lastRendererW || vh !== lastRendererH) {
+    lastRendererW = vw;
+    lastRendererH = vh;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(vw, vh, false);
+    applyCameraViewOffset(curViewOffsetX, curViewOffsetY);
+  }
+  return { vw, vh };
+}
+
+function getVisibleFocusRegion() {
+  const vw = Math.max(canvas.clientWidth || window.innerWidth, 1);
+  const vh = Math.max(canvas.clientHeight || window.innerHeight, 1);
+  const isMobile = vw <= 820;
+  const topBarH = topbarEl ? topbarEl.getBoundingClientRect().height : 58;
+
+  if (isMobile) {
+    const hudStyle = getComputedStyle(focusHud);
+    const hudBottom = parseFloat(hudStyle.bottom) || 78;
+    const hudHeight = focusHud.offsetHeight || 220;
+    const hudTop = Math.max(topBarH + 140, vh - hudBottom - hudHeight);
+
+    const visTop = topBarH + 16;
+    const visBottom = Math.max(visTop + 120, hudTop - 16);
+    const visLeft = 18;
+    const visRight = vw - 18;
+    const visW = Math.max(visRight - visLeft, 120);
+    const visH = Math.max(visBottom - visTop, 120);
+    const centerX = (visLeft + visRight) * 0.5;
+    const centerY = (visTop + visBottom) * 0.5;
+
+    return {
+      vw,
+      vh,
+      isMobile,
+      visLeft,
+      visRight,
+      visTop,
+      visBottom,
+      visW,
+      visH,
+      offsetX: vw * 0.5 - centerX,
+      offsetY: vh * 0.5 - centerY,
+    };
+  }
+
+  const hudStyle = getComputedStyle(focusHud);
+  const hudRight = parseFloat(hudStyle.right) || 18;
+  const hudWidth = focusHud.offsetWidth || 348;
+  const hudLeft = Math.max(360, vw - hudRight - hudWidth);
+  const bottomReserve = worldBottomEl ? worldBottomEl.offsetHeight + 18 : 92;
+
+  const visLeft = 28;
+  const visRight = Math.max(visLeft + 260, hudLeft - 24);
+  const visTop = topBarH + 18;
+  const visBottom = Math.max(visTop + 220, vh - bottomReserve);
+  const visW = visRight - visLeft;
+  const visH = visBottom - visTop;
+  const centerX = (visLeft + visRight) * 0.5;
+  const centerY = (visTop + visBottom) * 0.5;
+
+  return {
+    vw,
+    vh,
+    isMobile,
+    visLeft,
+    visRight,
+    visTop,
+    visBottom,
+    visW,
+    visH,
+    offsetX: vw * 0.5 - centerX,
+    offsetY: vh * 0.5 - centerY,
+  };
+}
+
 function getOverviewPose() {
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
   if (aspect < 0.85) {
@@ -581,57 +826,70 @@ function getOverviewPose() {
     return {
       pos: new THREE.Vector3(6.8, 13.4, 27.6),
       target: new THREE.Vector3(0, 0.3, 0.3),
+      offsetX: 0,
+      offsetY: 0,
     };
   }
   // Slight 17-deg azimuth separates all 9 sculptures and floating labels cleanly
   return {
     pos: new THREE.Vector3(5.8, 9.5, 19.8),
     target: new THREE.Vector3(0, 1.15, 0.3),
+    offsetX: 0,
+    offsetY: 0,
   };
 }
 
 function getFocusPose(slug) {
-  const isMobile = window.innerWidth <= 820;
-  if (slug === 'hero') {
-    if (isMobile) {
-      return {
-        pos: new THREE.Vector3(3.4, 3.1, 6.2),
-        target: new THREE.Vector3(0, 1.45, 0),
-      };
-    }
-    return {
-      pos: new THREE.Vector3(3.3, 3.0, 5.6),
-      target: new THREE.Vector3(0.55, 1.95, 0),
-    };
-  }
-
   const entry = worldEntries.get(slug);
   if (!entry) return getOverviewPose();
 
-  const out = entry.outDir.clone(); // outward radial unit vector
-  // Screen-right when camera is outside looking inward along -out: (-out) x up = (out.z, 0, -out.x)
+  const reg = getVisibleFocusRegion();
+  const fovRad = THREE.MathUtils.degToRad(worldCamera ? worldCamera.fov : 38);
+  const tanHalfV = Math.tan(fovRad * 0.5);
+
+  // Fit the sculpture's true bounding sphere comfortably inside the available viewport region
+  const fill = reg.isMobile ? 0.82 : 0.76;
+  const effV = (reg.visH / reg.vh) * tanHalfV * fill;
+  const effH = (reg.visW / reg.vh) * tanHalfV * fill;
+  const distV = entry.boundRadius / Math.sin(Math.atan(effV));
+  const distH = entry.boundRadius / Math.sin(Math.atan(effH));
+  const dist = Math.max(distV, distH);
+
+  // Target the exact vertical center of the sculpture so orbiting never drifts out of frame
+  const target = new THREE.Vector3(entry.pos.x, entry.baseY + entry.boundCenterY, entry.pos.z);
+
+  const elevRad = THREE.MathUtils.degToRad(reg.isMobile ? 16 : 17);
+  const horizDist = dist * Math.cos(elevRad);
+  const vertDist = dist * Math.sin(elevRad);
+
+  if (slug === 'hero') {
+    const az = THREE.MathUtils.degToRad(30);
+    const pos = target
+      .clone()
+      .add(new THREE.Vector3(Math.sin(az) * horizDist, vertDist, Math.cos(az) * horizDist));
+    return { pos, target, offsetX: reg.offsetX, offsetY: reg.offsetY, dist };
+  }
+
+  // Approach from outside the arena at an oblique 3/4 angle so the front face greets the viewer
+  // while skewing the sightline off the central dais (non-focused sculptures also fade out cleanly)
+  const out = entry.outDir.clone();
   const screenRight = new THREE.Vector3(out.z, 0, -out.x);
-  const dist = isMobile ? 4.9 : 4.7;
-  const height = isMobile ? 2.15 : 1.95;
-
-  // Place camera outside the pedestal at a slight 3/4 hero angle
-  const pos = entry.pos
+  const az = THREE.MathUtils.degToRad(reg.isMobile ? 24 : 28);
+  const approachDir = out
     .clone()
-    .addScaledVector(out, dist)
-    .addScaledVector(screenRight, isMobile ? 0.5 : 0.9)
-    .add(new THREE.Vector3(0, height, 0));
+    .multiplyScalar(Math.cos(az))
+    .addScaledVector(screenRight, Math.sin(az))
+    .normalize();
 
-  // On desktop, shift target slightly screen-right so the sculpture sits left of the right-hand HUD card
-  // On mobile, shift target slightly lower so the sculpture sits cleanly above the bottom HUD card
-  const target = entry.pos
+  const pos = target
     .clone()
-    .add(new THREE.Vector3(0, isMobile ? 0.52 : 0.96, 0))
-    .addScaledVector(screenRight, isMobile ? 0 : 0.55);
+    .addScaledVector(approachDir, horizDist)
+    .add(new THREE.Vector3(0, vertDist, 0));
 
-  return { pos, target };
+  return { pos, target, offsetX: reg.offsetX, offsetY: reg.offsetY, dist };
 }
 
-function animateCameraTo(pos, target, durationMs = 760) {
+function animateCameraTo(pos, target, durationMs = 760, offsetX = 0, offsetY = 0) {
   if (!worldCamera || !controls) return;
   camAnim.active = true;
   camAnim.startMs = performance.now();
@@ -640,6 +898,10 @@ function animateCameraTo(pos, target, durationMs = 760) {
   camAnim.endPos.copy(pos);
   camAnim.startTarget.copy(controls.target);
   camAnim.endTarget.copy(target);
+  camAnim.startOffsetX = curViewOffsetX;
+  camAnim.endOffsetX = offsetX;
+  camAnim.startOffsetY = curViewOffsetY;
+  camAnim.endOffsetY = offsetY;
 }
 
 function updateFocusHud(slug) {
@@ -677,30 +939,44 @@ function updateFocusHud(slug) {
     .join('');
 }
 
+function triggerFocusFade() {
+  const now = performance.now();
+  worldEntries.forEach((entry, slug) => {
+    const desired = state.focusedSlug === 'overview' || state.focusedSlug === slug ? 1 : 0;
+    if (entry.targetVis !== desired) {
+      entry.visStart = entry.vis;
+      entry.targetVis = desired;
+      entry.visStartMs = now;
+    }
+  });
+}
+
 function focusSculpture(slug) {
   if (slug === 'overview') {
     resetCamera();
     return;
   }
   state.focusedSlug = slug;
+  triggerFocusFade();
   updateDockActive();
   updateFocusHud(slug);
-  const { pos, target } = getFocusPose(slug);
-  animateCameraTo(pos, target, 760);
+  const { pos, target, offsetX = 0, offsetY = 0, dist = 6.0 } = getFocusPose(slug);
+  animateCameraTo(pos, target, 760, offsetX, offsetY);
 
   if (controls) {
-    controls.minDistance = 2.3;
-    controls.maxDistance = 12.0;
+    controls.minDistance = Math.max(2.2, dist * 0.48);
+    controls.maxDistance = Math.max(16.0, dist * 2.1);
     controls.autoRotateSpeed = 0.65;
   }
 }
 
 function resetCamera() {
   state.focusedSlug = 'overview';
+  triggerFocusFade();
   updateDockActive();
   updateFocusHud('overview');
-  const { pos, target } = getOverviewPose();
-  animateCameraTo(pos, target, 780);
+  const { pos, target, offsetX = 0, offsetY = 0 } = getOverviewPose();
+  animateCameraTo(pos, target, 780, offsetX, offsetY);
 
   if (controls) {
     controls.minDistance = 4.5;
@@ -745,6 +1021,10 @@ function setMode(mode) {
   if (isWorld) {
     window.scrollTo(0, 0);
   }
+  requestAnimationFrame(() => {
+    syncRendererSize();
+    updateDockScrollHints();
+  });
 }
 
 // =========================================================================
@@ -822,11 +1102,11 @@ async function initThree() {
   purple.position.set(-14, 9, -10);
   worldScene.add(purple);
 
-  const centerGlow = new THREE.PointLight(0x14f195, 16, 18, 1.5);
-  centerGlow.position.set(0, 4.2, 0);
+  const centerGlow = new THREE.PointLight(0x14f195, 11.5, 20, 1.5);
+  centerGlow.position.set(0, 5.4, 0);
   worldScene.add(centerGlow);
 
-  worldLights = { hemi, key, teal, purple, centerGlow };
+  worldLights = { hemi, key, teal, purple, centerGlow, baseCenterGlow: 11.5 };
 
   // Subtle ambient starfield particles in the deep dark void around the arena
   const starCount = 260;
@@ -919,6 +1199,8 @@ async function initThree() {
 
     worldScene.add(anchor);
     const labelEl = createFloatingLabel({ slug: 'hero', name: 'Hero Monolith' });
+    const bounds = computeLocalTightBounds(anchor, spinGroup);
+    const materials = collectEntryMaterials(spinGroup);
 
     worldEntries.set('hero', {
       item: HERO_ITEM,
@@ -927,7 +1209,14 @@ async function initThree() {
       hoverLight,
       labelEl,
       hitMesh,
+      materials,
+      vis: 1,
+      visStart: 1,
+      targetVis: 1,
+      visStartMs: 0,
       baseY: HERO_DAIS_TOP_Y + 0.04,
+      boundCenterY: bounds.centerY,
+      boundRadius: bounds.radius,
       labelY: normHeight + 0.58,
       pos: new THREE.Vector3(0, HERO_DAIS_TOP_Y, 0),
       outDir: new THREE.Vector3(0, 0, 1),
@@ -979,6 +1268,8 @@ async function initThree() {
 
     worldScene.add(anchor);
     const labelEl = createFloatingLabel(p);
+    const bounds = computeLocalTightBounds(anchor, spinGroup);
+    const materials = collectEntryMaterials(spinGroup);
 
     worldEntries.set(p.slug, {
       item: p,
@@ -987,7 +1278,14 @@ async function initThree() {
       hoverLight,
       labelEl,
       hitMesh,
+      materials,
+      vis: 1,
+      visStart: 1,
+      targetVis: 1,
+      visStartMs: 0,
       baseY,
+      boundCenterY: bounds.centerY,
+      boundRadius: bounds.radius,
       labelY: normHeight + (p.extraLift ? 0.55 : 0.42),
       pos: new THREE.Vector3(px, PEDESTAL_TOP_Y, pz),
       outDir,
@@ -1104,12 +1402,18 @@ function setupGridCardScene(item, pivot) {
 const projVec = new THREE.Vector3();
 
 function renderWorldFrame(dt, elapsed) {
-  // Smooth wall-clock camera fly-to interpolation
+  const { vw, vh } = syncRendererSize();
+  const nowMs = performance.now();
+
+  // Smooth wall-clock camera fly-to + frustum view-offset interpolation
   if (camAnim.active) {
-    const t = Math.min((performance.now() - camAnim.startMs) / camAnim.durationMs, 1);
+    const t = Math.min((nowMs - camAnim.startMs) / camAnim.durationMs, 1);
     const ease = 1 - Math.pow(1 - t, 3);
     worldCamera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
     controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    const ox = THREE.MathUtils.lerp(camAnim.startOffsetX, camAnim.endOffsetX, ease);
+    const oy = THREE.MathUtils.lerp(camAnim.startOffsetY, camAnim.endOffsetY, ease);
+    applyCameraViewOffset(ox, oy);
     if (t >= 1) {
       camAnim.active = false;
     }
@@ -1118,15 +1422,34 @@ function renderWorldFrame(dt, elapsed) {
   controls.autoRotate = state.autoOrbit && !camAnim.active;
   controls.update();
 
-  // Animate bobbing, gentle spin, hover glow, and projected HTML 3D labels
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  // Gently dial back the central arena glow when inspecting a sculpture
+  if (worldLights) {
+    const glowScale =
+      state.focusedSlug === 'overview' ? 1.0 : state.focusedSlug === 'hero' ? 0.56 : 0.2;
+    const targetGlow = worldLights.baseCenterGlow * glowScale;
+    worldLights.centerGlow.intensity +=
+      (targetGlow - worldLights.centerGlow.intensity) * Math.min(dt * 8, 1);
+  }
+
+  // Animate bobbing, gentle spin, focus fade isolation, hover glow, and projected HTML 3D labels
   const topBound = topbarEl.offsetHeight + 14;
   const edgeMargin = vw <= 520 ? 54 : 64;
 
   worldEntries.forEach((entry, slug) => {
     const isFocused = state.focusedSlug === slug;
     const isHovered = state.hoveredSlug === slug;
+
+    // Smooth wall-clock fade of non-focused sculptures (completes reliably at any frame rate)
+    if (Math.abs(entry.vis - entry.targetVis) > 0.001) {
+      const dur = entry.targetVis < entry.visStart ? 300 : 360;
+      const t = Math.min((nowMs - entry.visStartMs) / dur, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      entry.vis = THREE.MathUtils.lerp(entry.visStart, entry.targetVis, ease);
+      if (t >= 1) {
+        entry.vis = entry.targetVis;
+      }
+      applyEntryVisibility(entry);
+    }
 
     // Gentle hover bobbing + subtle elevation lift on hover/focus
     const bob = Math.sin(elapsed * 1.45 + entry.phase) * 0.048;
@@ -1174,9 +1497,9 @@ function renderWorldFrame(dt, elapsed) {
 }
 
 function renderGridFrame(dt, elapsed) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const headerBottom = topbarEl.offsetHeight;
+  const { vw, vh } = syncRendererSize();
+  const canvasRect = canvas.getBoundingClientRect();
+  const headerBottom = topbarEl.getBoundingClientRect().bottom;
 
   renderer.setScissorTest(false);
   renderer.setClearColor(0x000000, 0);
@@ -1186,7 +1509,8 @@ function renderGridFrame(dt, elapsed) {
   for (const gc of gridCards) {
     const rect = gc.viewportEl.getBoundingClientRect();
     if (rect.width < 4 || rect.height < 4) continue;
-    if (rect.bottom <= headerBottom || rect.top >= vh) continue;
+    if (rect.bottom <= headerBottom || rect.top >= canvasRect.bottom) continue;
+    if (rect.right <= canvasRect.left || rect.left >= canvasRect.right) continue;
 
     // Spin inertia when released, gentle idle showcase rotation otherwise
     if (!gc.dragging) {
@@ -1200,24 +1524,35 @@ function renderGridFrame(dt, elapsed) {
     gc.root.rotation.x = gc.pitch;
     gc.root.position.y = Math.sin(elapsed * 1.5 + gc.yaw * 0.2) * 0.035;
 
-    // Full card viewport (for correct aspect & centered framing)
-    const vpLeft = Math.round(rect.left);
-    const vpBottom = Math.round(vh - rect.bottom);
+    // Position relative to the fixed WebGL canvas so scrollbars / scroll offsets never cause drift
+    const relLeft = rect.left - canvasRect.left;
+    const relTop = rect.top - canvasRect.top;
+    const relRight = rect.right - canvasRect.left;
+    const relBottom = rect.bottom - canvasRect.top;
+    const relHeaderBottom = Math.max(0, headerBottom - canvasRect.top);
+
+    const vpLeft = Math.round(relLeft);
+    const vpBottom = Math.round(vh - relBottom);
     const vpW = Math.round(rect.width);
     const vpH = Math.round(rect.height);
 
-    // Clip scissor cleanly to visible region below sticky topbar
-    const visTop = Math.max(rect.top, headerBottom);
-    const visBottom = Math.min(rect.bottom, vh);
+    // Clip scissor strictly to the visible viewport below the sticky topbar
+    const visLeft = Math.max(relLeft, 0);
+    const visRight = Math.min(relRight, vw);
+    const visTop = Math.max(relTop, relHeaderBottom);
+    const visBottom = Math.min(relBottom, vh);
+    const scW = Math.round(visRight - visLeft);
     const scH = Math.round(visBottom - visTop);
-    if (scH <= 0) continue;
+    if (scW <= 0 || scH <= 0) continue;
+
+    const scLeft = Math.round(visLeft);
     const scBottom = Math.round(vh - visBottom);
 
     gc.camera.aspect = vpW / Math.max(vpH, 1);
     gc.camera.updateProjectionMatrix();
 
     renderer.setViewport(vpLeft, vpBottom, vpW, vpH);
-    renderer.setScissor(vpLeft, scBottom, vpW, scH);
+    renderer.setScissor(scLeft, scBottom, scW, scH);
     renderer.render(gc.scene, gc.camera);
   }
 }
@@ -1236,7 +1571,8 @@ function setupWorldInteractions() {
     pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, worldCamera);
-    const hits = raycaster.intersectObjects(hitTargets, false);
+    const visibleTargets = hitTargets.filter((m) => m.parent?.visible !== false);
+    const hits = raycaster.intersectObjects(visibleTargets, false);
     return hits.length > 0 ? hits[0].object.userData.slug : null;
   }
 
@@ -1336,15 +1672,24 @@ function wireUIEvents() {
     }
   });
 
+  // Dock horizontal scroll indicator updates
+  projectDockEl.addEventListener('scroll', updateDockScrollHints, { passive: true });
+
   // Resize handler
   window.addEventListener('resize', () => {
+    updateDockScrollHints();
     if (!renderer || !worldCamera) return;
-    const w = window.innerWidth;
-    const h = Math.max(window.innerHeight, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h, false);
-    worldCamera.aspect = w / h;
-    worldCamera.updateProjectionMatrix();
+    lastRendererW = 0;
+    lastRendererH = 0;
+    syncRendererSize();
+    if (state.mode === 'world' && state.focusedSlug !== 'overview') {
+      const pose = getFocusPose(state.focusedSlug);
+      applyCameraViewOffset(pose.offsetX, pose.offsetY);
+      if (controls) {
+        controls.minDistance = Math.max(2.2, pose.dist * 0.48);
+        controls.maxDistance = Math.max(16.0, pose.dist * 2.1);
+      }
+    }
   });
 }
 
@@ -1372,14 +1717,53 @@ window.__PORTFOLIO_3D__ = {
     rendererContexts: renderer ? 1 : 0,
     gridCardCount: gridCards.length,
   }),
-  getScreenPointOf: (slug) => {
+  isSettled: () =>
+    !camAnim.active &&
+    Array.from(worldEntries.values()).every((e) => Math.abs(e.vis - e.targetVis) < 0.005),
+    getScreenPointOf: (slug) => {
     const entry = worldEntries.get(slug);
     if (!entry || !worldCamera) return null;
-    const v = new THREE.Vector3(entry.pos.x, entry.baseY + 0.85, entry.pos.z).project(worldCamera);
+    const v = new THREE.Vector3(entry.pos.x, entry.baseY + entry.boundCenterY, entry.pos.z).project(worldCamera);
+    const vw = canvas.clientWidth || window.innerWidth;
+    const vh = canvas.clientHeight || window.innerHeight;
     return {
-      x: (v.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+      x: (v.x * 0.5 + 0.5) * vw,
+      y: (-v.y * 0.5 + 0.5) * vh,
       inFront: v.z > -1 && v.z < 1,
+    };
+  },
+  getSculptureScreenBox: (slug) => {
+    const entry = worldEntries.get(slug);
+    if (!entry || !worldCamera) return null;
+    entry.anchor.updateMatrixWorld(true);
+    const vw = canvas.clientWidth || window.innerWidth;
+    const vh = canvas.clientHeight || window.innerHeight;
+    const v = new THREE.Vector3();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    entry.spinGroup.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+      const pos = obj.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(pos.count / 120));
+      for (let i = 0; i < pos.count; i += step) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(worldCamera);
+        const sx = (v.x * 0.5 + 0.5) * vw;
+        const sy = (-v.y * 0.5 + 0.5) * vh;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+    });
+    const visibleRegion = getVisibleFocusRegion();
+    return {
+      minX, maxX, minY, maxY,
+      visLeft: visibleRegion.visLeft,
+      visRight: visibleRegion.visRight,
+      visTop: visibleRegion.visTop,
+      visBottom: visibleRegion.visBottom,
+      visibleSculptures: Array.from(worldEntries.entries())
+        .filter(([, e]) => e.anchor.visible)
+        .map(([k]) => k),
     };
   },
 };
