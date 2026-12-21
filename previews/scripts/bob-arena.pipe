@@ -1,0 +1,62 @@
+# Bob Arena: Circular obsidian exhibition stage with Solana-inspired teal & purple inlays,
+# central hero pedestal, 8 radial project pedestals, and architectural perimeter fins.
+smooth(35)
+
+# ---- Main circular obsidian stage platform ----
+stage_sub  = cyl(11.75, 0.28, segs=128, z0=-0.28) | bevel(top_rim, 0.05, segs=3) | mat("steel", color=(0.032, 0.038, 0.058), roughness=0.28, clearcoat=0.35)
+stage_deck = cyl(11.00, 0.22, segs=128, z0=0.0)   | bevel(top_rim, 0.045, segs=3) | mat("steel", color=(0.050, 0.060, 0.092), roughness=0.20, clearcoat=0.55)
+stage_trim = pipe(11.04, 10.94, 0.08, segs=128, z0=0.05) | mat("chrome", color=(0.24, 0.28, 0.38), roughness=0.18)
+
+# ---- Glowing Solana-inspired concentric deck ring inlays (flush at z = 0.21..0.236) ----
+ring_outer_purple = pipe(10.18, 10.10, 0.026, segs=128, z0=0.21) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=3.4)
+ring_outer_trim   = pipe(9.72,  9.67,  0.020, segs=128, z0=0.21) | mat("chrome", color=(0.30, 0.36, 0.48), roughness=0.16)
+ring_gallery_teal = pipe(7.24,  7.16,  0.026, segs=128, z0=0.21) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=3.6)
+ring_inner_purple = pipe(3.68,  3.62,  0.024, segs=96,  z0=0.21) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=3.0)
+ring_inner_teal   = pipe(3.19,  3.11,  0.026, segs=96,  z0=0.21) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=3.8)
+
+# ---- 8 radial light channels from central sanctum to each pedestal ----
+_spoke = box(2.14, 0.060, 0.024, z0=0.212) | move(4.76, 0, 0)
+spokes_teal   = _spoke | radial(4, r=0) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=3.0)
+spokes_purple = _spoke | rot(0, 0, 45) | radial(4, r=0) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=3.0)
+
+# ---- Central Hero Pedestal (top surface at z = 0.70, radius 2.15) ----
+hero_base        = cyl(2.68, 0.20, segs=96, z0=0.22) | bevel(top_rim, 0.04, segs=3) | mat("steel", color=(0.055, 0.068, 0.105), roughness=0.20, clearcoat=0.50)
+hero_seam        = pipe(2.26, 2.20, 0.034, segs=96, z0=0.415) | mat("chrome", color=(0.45, 0.52, 0.66), roughness=0.14)
+hero_dais        = cyl(2.15, 0.28, segs=96, z0=0.42) | bevel(top_rim, 0.045, segs=3) | mat("steel", color=(0.072, 0.088, 0.135), roughness=0.16, clearcoat=0.70)
+hero_ring_teal   = pipe(2.00, 1.93, 0.026, segs=96, z0=0.692) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=4.2)
+hero_ring_purple = pipe(2.53, 2.47, 0.024, segs=96, z0=0.412) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=3.4)
+
+# ---- 8 Sculpted Project Pedestals at radius R = 7.20 (top surface at z = 0.90) ----
+_ped_foot  = cyl(1.42, 0.14, segs=48, z0=0.22) | bevel(top_rim, 0.03, segs=2)
+_ped_shaft = polygon(8, 1.04, 0.42, z0=0.35) | bevel(all, 0.035, segs=2)
+_ped_cap   = cyl(1.32, 0.15, segs=64, z0=0.75) | bevel(top_rim, 0.035, segs=3)
+_ped_trim  = pipe(1.14, 1.09, 0.030, segs=48, z0=0.355)
+_ped_glow  = pipe(1.21, 1.15, 0.024, segs=64, z0=0.892)
+
+ped_feet   = _ped_foot  | move(7.20, 0, 0) | radial(8, r=0) | mat("steel", color=(0.052, 0.064, 0.098), roughness=0.22, clearcoat=0.45)
+ped_shafts = _ped_shaft | move(7.20, 0, 0) | radial(8, r=0) | mat("steel", color=(0.066, 0.080, 0.125), roughness=0.18, clearcoat=0.60)
+ped_caps   = _ped_cap   | move(7.20, 0, 0) | radial(8, r=0) | mat("steel", color=(0.082, 0.098, 0.148), roughness=0.14, clearcoat=0.75)
+ped_trims  = _ped_trim  | move(7.20, 0, 0) | radial(8, r=0) | mat("chrome", color=(0.48, 0.56, 0.70), roughness=0.14)
+
+# Alternating Solana teal and purple glowing top inlay rings on the 8 pedestals
+ped_glow_teal   = _ped_glow | move(7.20, 0, 0) | radial(4, r=0) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=4.0)
+ped_glow_purple = _ped_glow | move(7.20, 0, 0) | rot(0, 0, 45) | radial(4, r=0) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=4.0)
+
+# ---- 8 Perimeter Architectural Fins (outside r=10.18, at 22.5 deg offsets) ----
+_fin_body = box(0.24, 0.84, 1.24, z0=0.22) | bevel(all, 0.03, segs=2) | rot(0, -10, 0) | move(10.62, 0, 0)
+_fin_bar  = box(0.05, 0.06, 1.02, z0=0.33) | rot(0, -10, 0) | move(10.47, 0, 0)
+
+fins_body   = _fin_body | rot(0, 0, 22.5) | radial(8, r=0) | mat("steel", color=(0.060, 0.072, 0.112), roughness=0.18, clearcoat=0.65)
+fins_teal   = _fin_bar  | rot(0, 0, 22.5) | radial(4, r=0) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=4.2)
+fins_purple = _fin_bar  | rot(0, 0, 67.5) | radial(4, r=0) | mat("neon", color=(0.60, 0.27, 1.0), emissive=(0.60, 0.27, 1.0), emission=4.2)
+
+# ---- Lighting & camera for preview render ----
+ground(color=(0.014, 0.018, 0.030), roughness=0.25)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.024, 0.042), bottom=(0.010, 0.012, 0.020), strength=0.65, fog=0.018, fog_color=(0.014, 0.018, 0.032), fog_height=8.0)
+
+light("area", at=(-12.0, -14.0, 14.0), look=(0, 0, 0.8), size=8.0, power=3200, color=(0.86, 0.95, 1.0))
+light("area", at=(14.0, -8.0, 9.0),   look=(0, 0, 0.8), size=6.0, power=1800, color=(0.66, 0.40, 1.0))
+light("area", at=(0.0, 15.0, 10.0),   look=(0, 0, 0.8), size=6.0, power=2000, color=(0.16, 1.0, 0.68))
+
+camera((0.0, -21.8, 11.4), (0, 0, 0.6), fov=38)
+render(size=(1280, 800), spp=64, bounces=6, tonemap="agx", bloom=0.20, lens=0.06)

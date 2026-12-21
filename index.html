@@ -2,308 +2,194 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mateen Abbas — Web3 &amp; Solana Builder</title>
-  <meta name="description" content="Portfolio of Mateen Abbas — Web3 &amp; Solana builder, hackathon competitor, and volunteer crypto community support since 2022.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mateen Abbas — Interactive 3D Portfolio</title>
+  <meta name="description" content="Interactive 3D WebGL portfolio of Mateen Abbas — Web3 &amp; Solana builder, hackathon competitor, and volunteer crypto community support since 2022.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f1b'/%3E%3Cpath d='M7 10.5h14l4-3.5H11zM25 16H11l-4 3.5h14zM7 21.5h14l4 3.5H11z' fill='%2314f195'/%3E%3C/svg%3E">
-  <link rel="preload" as="image" href="assets/hero.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="Mateen Abbas home">
+<body class="mode-world">
+  <!-- Single shared WebGL canvas for both 3D World and 3D Grid modes -->
+  <canvas id="webgl-canvas" aria-label="Interactive 3D Portfolio WebGL Canvas"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Mateen Abbas</span>
-      </a>
-      <nav class="nav" aria-label="Primary">
-        <a href="#projects">Projects</a>
-        <a href="#focus">Focus</a>
-        <a href="#links">Links</a>
-      </nav>
+      </div>
+      <div class="loader-track" aria-hidden="true">
+        <div id="loader-bar" class="loader-bar"></div>
+      </div>
+      <div id="loader-status" class="loader-status">Loading 3D arena &amp; sculptures… 0 / 10</div>
     </div>
+  </div>
+
+  <!-- Minimal Crisp Top Navigation -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <button type="button" class="brand-btn" id="brand-home" aria-label="Reset camera to Mateen Abbas 3D arena">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Mateen Abbas</span>
+      </button>
+      <span class="bob-chip desktop-only">100% 3D Models Built &amp; Exported with Bob</span>
+    </div>
+
+    <div class="mode-toggle" role="tablist" aria-label="Portfolio view mode">
+      <button type="button" class="mode-tab is-active" id="tab-world" data-mode="world" role="tab" aria-selected="true">3D World</button>
+      <button type="button" class="mode-tab" id="tab-grid" data-mode="grid" role="tab" aria-selected="false">3D Grid</button>
+    </div>
+
+    <nav class="topbar-right" aria-label="Social and bio links">
+      <button type="button" class="nav-pill" id="btn-about" aria-haspopup="dialog" aria-controls="about-modal">About</button>
+      <a class="nav-link desktop-only" href="https://github.com/gsas-bit23" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="nav-link desktop-only" href="https://x.com/Android_user00" target="_blank" rel="noopener noreferrer">X</a>
+      <a class="nav-link desktop-only" href="https://www.linkedin.com/in/mateen-abbas-04684623a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </nav>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow">
+  <!-- MODE A: 3D WORLD OVERLAYS -->
+  <div id="world-ui" class="world-ui">
+    <!-- Projected 3D floating sculpture name labels (names only) -->
+    <div id="labels-layer" class="labels-layer" aria-label="3D sculpture labels"></div>
+
+    <!-- Minimal overview intro chip (shown in wide arena view) -->
+    <div id="hero-intro" class="hero-intro">
+      <div class="intro-eyebrow">
+        <span class="dot" aria-hidden="true"></span>
+        Web3 &amp; Solana Builder
+      </div>
+      <div class="intro-hint">Drag to orbit · Scroll to zoom · Click any 3D sculpture</div>
+    </div>
+
+    <!-- Compact controls strip shown during wide arena overview -->
+    <div id="overview-controls" class="overview-controls" role="group" aria-label="Arena 3D controls">
+      <button type="button" class="ctrl-btn is-on" data-action="orbit" aria-pressed="true">Auto-Orbit</button>
+      <button type="button" class="ctrl-btn" data-action="wireframe" aria-pressed="false">X-Ray</button>
+      <button type="button" class="ctrl-btn" data-action="lighting" aria-pressed="false">Neon</button>
+      <button type="button" class="ctrl-btn" data-action="reset">Reset</button>
+    </div>
+
+    <!-- Focused Sculpture / Hero Glassmorphic Inspector HUD -->
+    <aside id="focus-hud" class="focus-hud is-hidden" aria-live="polite">
+      <div class="hud-top">
+        <div id="hud-badges" class="hud-badges"></div>
+        <div class="hud-nav">
+          <button type="button" class="icon-btn" id="btn-prev" title="Previous project (Left Arrow)" aria-label="Previous project">&#8592;</button>
+          <button type="button" class="icon-btn" id="btn-next" title="Next project (Right Arrow)" aria-label="Next project">&#8594;</button>
+          <button type="button" class="icon-btn" id="btn-close-hud" title="Return to full arena (Esc)" aria-label="Return to full arena">&times;</button>
+        </div>
+      </div>
+
+      <h1 id="hud-title" class="hud-title">Mateen Abbas</h1>
+      <p id="hud-desc" class="hud-desc">Web3 &amp; Solana builder, hackathon competitor, and volunteer crypto community support since 2022 (wallets, bridges, DeFi, exchanges).</p>
+
+      <div id="hud-links" class="hud-links"></div>
+
+      <div class="hud-controls" role="group" aria-label="Interactive 3D controls">
+        <button type="button" class="ctrl-btn is-on" id="btn-orbit" aria-pressed="true">Auto-Orbit</button>
+        <button type="button" class="ctrl-btn" id="btn-wireframe" aria-pressed="false">X-Ray</button>
+        <button type="button" class="ctrl-btn" id="btn-lighting" aria-pressed="false">Lighting: Neon</button>
+        <button type="button" class="ctrl-btn" id="btn-reset">Reset</button>
+        <button type="button" class="ctrl-btn ctrl-accent" id="btn-view-grid">3D Grid</button>
+      </div>
+    </aside>
+
+    <!-- Bottom Quick-Jump Project Dock + Honest Credit -->
+    <div class="world-bottom">
+      <nav id="project-dock" class="project-dock" aria-label="Quick-jump to 3D sculptures"></nav>
+      <div class="world-footer">
+        <span>Mateen Abbas</span>
+        <span class="sep" aria-hidden="true">&middot;</span>
+        <span>100% 3D Models Built &amp; Exported with Bob</span>
+        <span class="sep desktop-only" aria-hidden="true">&middot;</span>
+        <span class="desktop-only">&larr; / &rarr; keys to cycle</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE B: INTERACTIVE 3D GRID -->
+  <main id="grid-ui" class="grid-ui" hidden>
+    <div class="grid-container">
+      <div class="grid-header">
+        <div>
+          <h2 class="grid-title">Selected Projects</h2>
+          <p class="grid-sub">Solana tools, games, and hackathon builds. Drag any 3D sculpture to spin.</p>
+        </div>
+        <div class="grid-actions">
+          <button type="button" class="ctrl-btn" id="grid-btn-wireframe" aria-pressed="false">X-Ray</button>
+          <button type="button" class="ctrl-btn" id="grid-btn-lighting" aria-pressed="false">Lighting: Neon</button>
+          <button type="button" class="ctrl-btn ctrl-accent" id="grid-btn-world">3D World</button>
+        </div>
+      </div>
+
+      <div id="projects-grid" class="projects-grid"></div>
+
+      <footer class="grid-footer">
+        <div class="grid-footer-left">
+          <strong>Mateen Abbas</strong>
+          <span class="bob-chip">100% 3D Models Built &amp; Exported with Bob</span>
+        </div>
+        <div class="grid-footer-links">
+          <a href="https://github.com/gsas-bit23" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://x.com/Android_user00" target="_blank" rel="noopener noreferrer">X</a>
+          <a href="https://www.linkedin.com/in/mateen-abbas-04684623a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- About Bio Modal -->
+  <div id="about-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="intro-eyebrow">
             <span class="dot" aria-hidden="true"></span>
             Web3 &amp; Solana Builder
           </div>
-          <h1>Mateen Abbas</h1>
-          <p class="lead">
-            Web3 &amp; Solana builder, hackathon competitor, and volunteer crypto community support since 2022 (wallets, bridges, DeFi, exchanges).
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#projects">View Projects</a>
-            <a class="btn btn-ghost" href="https://github.com/gsas-bit23" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a class="btn btn-ghost" href="https://x.com/Android_user00" target="_blank" rel="noopener noreferrer">X</a>
-            <a class="btn btn-ghost" href="https://www.linkedin.com/in/mateen-abbas-04684623a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-          </div>
+          <h2 id="about-title">Mateen Abbas</h2>
         </div>
+        <button type="button" class="icon-btn" id="btn-close-about" aria-label="Close About dialog">&times;</button>
+      </div>
 
-        <div class="hero-stage" id="hero-stage">
-          <div class="stage-frame">
-            <img
-              id="hero-img"
-              src="assets/hero.webp"
-              alt="3D path-traced Solana-inspired obsidian, glass, and neon kinetic monolith rendered with Bob"
-              width="1280"
-              height="960"
-              decoding="async"
-            >
-            <div id="hero-3d" class="viewer-3d" hidden aria-label="Interactive 3D Bob-exported GLB viewer"></div>
-            <div class="stage-hud">
-              <div class="mode-switch" role="tablist" aria-label="Hero display mode">
-                <button type="button" class="mode-btn is-active" data-mode="render" role="tab" aria-selected="true">Path-Traced</button>
-                <button type="button" class="mode-btn" data-mode="glb" role="tab" aria-selected="false">3D Orbit (GLB)</button>
-              </div>
-              <span class="stage-hint" id="stage-hint">Rendered with Bob</span>
-            </div>
-          </div>
+      <p class="modal-bio">
+        Web3 &amp; Solana builder, hackathon competitor, and volunteer crypto community support since 2022 (wallets, bridges, DeFi, exchanges).
+      </p>
+
+      <div class="modal-pillars">
+        <div class="modal-pillar">
+          <span class="pillar-num">01</span>
+          <h3>Solana Building</h3>
+          <p>Analytics, LP health tools, and consumer Web3 apps.</p>
+        </div>
+        <div class="modal-pillar">
+          <span class="pillar-num">02</span>
+          <h3>Hackathons</h3>
+          <p>Rapid prototyping &amp; shipping under competition constraints.</p>
+        </div>
+        <div class="modal-pillar">
+          <span class="pillar-num">03</span>
+          <h3>Community Support</h3>
+          <p>Volunteer crypto support since 2022 across wallets, bridges, DeFi, and exchanges.</p>
         </div>
       </div>
-    </section>
 
-    <section class="section" id="projects">
-      <div class="container">
-        <div class="section-head">
-          <h2>Selected Projects</h2>
-          <p class="section-sub">Solana tools, games, and hackathon builds.</p>
-        </div>
-
-        <div class="projects-grid">
-          <article class="card card-featured">
-            <div class="card-media">
-              <img
-                src="assets/towack.webp"
-                alt="3D obsidian and gold octagonal award core rendered with Bob for Towack"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill pill-gold">#7 of 672 · Dec 2026</span>
-            </div>
-            <div class="card-body">
-              <h3>Towack</h3>
-              <p>Placed #7 (Top 10 out of 672 submissions) in Binance Wallet's Agent Application Innovation Award (Dec 2026).</p>
-              <div class="card-meta">
-                <span class="tag">Binance Wallet Award</span>
-                <span class="tag">Top 10</span>
-              </div>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://towack.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/towack" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/wump.webp"
-                alt="3D ascending glass and emerald signal bars with orbital beacon rendered with Bob for Wump"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">Solana Analytics</span>
-            </div>
-            <div class="card-body">
-              <h3>Wump</h3>
-              <p>Solana analytics &amp; signal tracker powered by CoinGecko API.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://wump-chi.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/wump" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/pod.webp"
-                alt="3D emerald up coin and crimson down coin with glass orb rendered with Bob for Pumped or Dumped"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">Solana Game</span>
-            </div>
-            <div class="card-body">
-              <h3>Pumped or Dumped (POD)</h3>
-              <p>Solana consumer token prediction game.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://pumped-or-dumped.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/pumped-or-dumped" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/poolwise.webp"
-                alt="3D glass liquidity vessel with rippled water and twin balanced token orbs rendered with Bob for Poolwise"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">Solana DeFi</span>
-            </div>
-            <div class="card-body">
-              <h3>Poolwise</h3>
-              <p>Solana LP &amp; pool health analyzer.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://poolwise-phi.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/poolwise" target="_blank" rel="noopener noreferrer">GitHub</a>
-                <a class="link-btn" href="https://t.me/Poolwisebot" target="_blank" rel="noopener noreferrer">Telegram Bot</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/stalkit.webp"
-                alt="3D shielded obsidian prism vault with a glowing watchful eye and orbiting privacy rings rendered with Bob for Stalkit"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">Solana Perps</span>
-            </div>
-            <div class="card-body">
-              <h3>Stalkit</h3>
-              <p>Solana devnet perps with private positions in a MagicBlock TEE rollup, position transfers, and backup-wallet rescue.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://stalkit.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/stalkit" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/pinout.webp"
-                alt="3D circuit chip with gold pins and glowing traces rendered with Bob for Pinout"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">X Layer Dev Tool</span>
-            </div>
-            <div class="card-body">
-              <h3>Pinout</h3>
-              <p>Call any TapeOut circuit on X Layer from Solidity, by name.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://pinout-one.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/pinout" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/chainseek.webp"
-                alt="3D glowing treasure prism hidden inside interlocking glass ZK rings with three chain nodes rendered with Bob for ChainSeek"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">ZK Cross-Chain Game</span>
-            </div>
-            <div class="card-body">
-              <h3>ChainSeek</h3>
-              <p>Anonymous cross-chain hide-and-seek betting powered by Semaphore v4 ZK proofs and Reactive Network Omni.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://chainseek.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/chainseek" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-media">
-              <img
-                src="assets/alembic.webp"
-                alt="3D spectral glass alembic flask with glowing potion and orbiting element orbs rendered with Bob for Alembic Exchange"
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              >
-              <span class="pill">Paper Trading</span>
-            </div>
-            <div class="card-body">
-              <h3>Alembic Exchange</h3>
-              <p>Haunted periodic-table paper-trading app for elements and minerals, priced in USD/kg.</p>
-              <div class="card-links">
-                <a class="link-btn link-live" href="https://alembic-exchange.vercel.app" target="_blank" rel="noopener noreferrer">Live App</a>
-                <a class="link-btn" href="https://github.com/gsas-bit23/alembic-exchange" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </div>
-            </div>
-          </article>
-        </div>
+      <div class="modal-links">
+        <a class="link-btn link-live" href="https://github.com/gsas-bit23" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="link-btn" href="https://x.com/Android_user00" target="_blank" rel="noopener noreferrer">X (@Android_user00)</a>
+        <a class="link-btn" href="https://www.linkedin.com/in/mateen-abbas-04684623a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
       </div>
-    </section>
 
-    <section class="section section-compact" id="focus">
-      <div class="container">
-        <div class="pillars">
-          <div class="pillar">
-            <span class="pillar-kicker">01</span>
-            <h3>Solana Building</h3>
-            <p>Analytics, LP health tools, and consumer Web3 apps.</p>
-          </div>
-          <div class="pillar">
-            <span class="pillar-kicker">02</span>
-            <h3>Hackathons</h3>
-            <p>Rapid prototyping &amp; shipping under competition constraints.</p>
-          </div>
-          <div class="pillar">
-            <span class="pillar-kicker">03</span>
-            <h3>Community Support</h3>
-            <p>Volunteer crypto support since 2022 across wallets, bridges, DeFi, and exchanges.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-compact" id="links">
-      <div class="container">
-        <div class="connect-box">
-          <div>
-            <h2>Find Me Online</h2>
-            <p class="section-sub">Code, updates, and Web3 experiments.</p>
-          </div>
-          <div class="connect-actions">
-            <a class="btn btn-primary" href="https://github.com/gsas-bit23" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a class="btn btn-ghost" href="https://x.com/Android_user00" target="_blank" rel="noopener noreferrer">X (@Android_user00)</a>
-            <a class="btn btn-ghost" href="https://www.linkedin.com/in/mateen-abbas-04684623a" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Mateen Abbas</span>
-      <span class="footer-credit">Visuals rendered with Bob</span>
+      <div class="modal-foot">100% 3D Models Built &amp; Exported with Bob</div>
     </div>
-  </footer>
+  </div>
+
+  <!-- WebGL Fallback Notice (only shown if WebGL context cannot be created) -->
+  <div id="webgl-fallback-banner" class="fallback-banner" hidden>
+    WebGL is unavailable on this device. Showing interactive fallback renders built with Bob.
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
