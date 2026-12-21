@@ -1,0 +1,35 @@
+# Pumped or Dumped (POD): Twin sculpted prediction coins (emerald UP vs crimson DOWN) with glass crystal orb.
+smooth(35)
+
+# Dark stage plinth
+stage = box(2.85, 1.65, 0.14, z0=0) | bevel(all, 0.04, segs=3) | mat("steel", color=(0.06, 0.07, 0.10), roughness=0.22, clearcoat=0.45)
+
+# Sculpted coin blank (recessed faces)
+_coin_body = cyl(0.62, 0.14, segs=72) | cut(cyl(0.49, 0.05, segs=64, at=(0, 0, 0.06))) | cut(cyl(0.49, 0.05, segs=64, at=(0, 0, -0.06)))
+
+# Separate high-contrast luminous/chrome arrow emblems so UP and DOWN read crisply
+_up_emblem = box(0.11, 0.28, 0.16, at=(0, -0.09, 0)) | add(polygon(3, 0.25, 0.16) | rot(0, 0, 90) | move(0, 0.14, 0))
+_dn_emblem = box(0.11, 0.28, 0.16, at=(0,  0.09, 0)) | add(polygon(3, 0.25, 0.16) | rot(0, 0, -90) | move(0, -0.14, 0))
+
+# Position coins upright with clean separation
+coin_pump = _coin_body | rot(90, 0, -20) | move(-0.78, 0.08, 0.78) | mat("chrome", color=(0.08, 0.78, 0.45), roughness=0.18)
+arrow_up  = _up_emblem | rot(90, 0, -20) | move(-0.78, 0.08, 0.78) | mat("neon", color=(0.25, 1.0, 0.72), emissive=(0.18, 1.0, 0.65), emission=3.8)
+rim_pump  = torus(0.63, 0.022) | rot(90, 0, -20) | move(-0.78, 0.08, 0.78) | mat("neon", color=(0.08, 0.98, 0.60), emissive=(0.08, 0.98, 0.60), emission=5.0)
+
+coin_dump = _coin_body | rot(90, 0, 20) | move(0.78, 0.08, 0.78) | mat("chrome", color=(0.86, 0.16, 0.26), roughness=0.18)
+arrow_dn  = _dn_emblem | rot(90, 0, 20) | move(0.78, 0.08, 0.78) | mat("neon", color=(1.0, 0.36, 0.46), emissive=(1.0, 0.24, 0.36), emission=3.8)
+rim_dump  = torus(0.63, 0.022) | rot(90, 0, 20) | move(0.78, 0.08, 0.78) | mat("neon", color=(1.0, 0.22, 0.35), emissive=(1.0, 0.22, 0.35), emission=5.0)
+
+# Center translucent prediction crystal orb
+orb = sphere(0.24, segs=48, rings=24, at=(0, -0.22, 0.42)) | mat("glass", color=(0.94, 0.97, 1.0), ior=1.52, roughness=0.03)
+orb_ring = torus(0.32, 0.015) | rot(25, 18, 0) | move(0, -0.22, 0.42) | mat("gold", roughness=0.14)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.6, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.2, -3.4, 3.4), look=(-0.5, 0, 0.75), size=2.2, power=240, color=(0.72, 1.0, 0.88))
+light("area", at=(3.2, -3.4, 3.4), look=(0.5, 0, 0.75), size=2.2, power=240, color=(1.0, 0.76, 0.82))
+light("area", at=(0.0, 3.4, 2.8), look=(0, 0, 0.8), size=2.4, power=160, color=(0.90, 0.94, 1.0))
+
+camera((0.0, -4.45, 1.78), (0, 0, 0.76), fov=33)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.20, lens=0.08)

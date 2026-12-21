@@ -1,0 +1,31 @@
+# Poolwise: Solana LP & Pool Health Analyzer — sculptural glass pool basin with rippled water & twin balanced liquidity orbs.
+smooth(35)
+
+# Dark metallic pedestal & luminous health ring
+base = cyl(1.36, 0.14, segs=96, z0=0) | bevel(top_rim, 0.035, segs=3) | mat("steel", color=(0.06, 0.07, 0.11), roughness=0.22, clearcoat=0.45)
+health_ring = torus(1.22, 0.020) | move(0, 0, 0.15) | mat("neon", color=(0.0, 0.88, 1.0), emissive=(0.0, 0.88, 1.0), emission=5.0)
+
+# Glass liquidity basin (hollowed vessel)
+vessel = cyl(1.04, 0.42, segs=96, z0=0.14) | shell(0.08, open_top=true) | mat("glass", color=(0.78, 0.95, 1.0), ior=1.50, roughness=0.04)
+
+# Rippled dark-teal liquidity surface inside vessel
+liquid = cyl(0.95, 0.06, segs=96, z0=0.38) | mat(color=(0.02, 0.20, 0.30), roughness=0.04, shader="ripple", scale=2.4, bump=5.0, clearcoat=0.9)
+
+# Twin balanced token-pair orbs floating cleanly above the pool (Solana violet & cyan-emerald)
+orb_a = sphere(0.30, segs=64, rings=32, at=(-0.48, 0.06, 1.02)) | mat("chrome", color=(0.62, 0.35, 1.0), roughness=0.12)
+orb_b = sphere(0.30, segs=64, rings=32, at=( 0.48, -0.06, 1.02)) | mat("chrome", color=(0.08, 0.94, 0.74), roughness=0.12)
+
+# Clean non-intersecting precision gauge rings + luminous equilibrium bridge
+gauge_a = torus(0.41, 0.018) | rot(72, 18, 0) | move(-0.48, 0.06, 1.02) | mat("chrome", roughness=0.10)
+gauge_b = torus(0.41, 0.018) | rot(-72, -18, 0) | move(0.48, -0.06, 1.02) | mat("chrome", roughness=0.10)
+bridge  = cyl(0.022, 0.96, segs=32, axis="x") | move(0, 0, 1.02) | mat("neon", color=(0.15, 0.96, 0.86), emissive=(0.15, 0.96, 0.86), emission=6.0)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.65, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.2, -3.4, 4.0), look=(0, 0, 0.8), size=2.4, power=260, color=(0.80, 0.96, 1.0))
+light("area", at=(3.4, -2.2, 2.5), look=(0, 0, 0.8), size=2.2, power=165, color=(0.65, 0.48, 1.0))
+light("area", at=(0.0, 3.6, 3.0), look=(0, 0, 0.85), size=2.0, power=175, color=(0.20, 1.0, 0.84))
+
+camera((2.55, -3.95, 2.15), (0, 0, 0.82), fov=33)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.20, lens=0.08)

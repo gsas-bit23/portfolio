@@ -1,0 +1,39 @@
+# Hero Scene: Solana-inspired kinetic glass & metal monolith with orbital rings and floating blocks.
+smooth(35)
+
+# Dark studio beveled obsidian pedestal & luminous teal ring
+plinth = cyl(1.70, 0.16, segs=96, z0=0.0) | bevel(top_rim, 0.04, segs=3) | mat("steel", color=(0.06, 0.07, 0.10), roughness=0.22, clearcoat=0.45)
+plinth_ring = torus(1.50, 0.020) | move(0, 0, 0.17) | mat("neon", color=(0.08, 0.95, 0.58), emissive=(0.08, 0.95, 0.58), emission=4.5)
+
+# Three stacked kinetic chevron/bar slabs hovering above pedestal
+_slab = box(1.52, 0.42, 0.20) | bevel(all, 0.04, segs=3)
+slab_bot = _slab | rot(0, -8, -16) | move(0, 0, 0.90) | mat("chrome", color=(0.18, 0.21, 0.30), roughness=0.14, clearcoat=0.6)
+slab_mid = _slab | rot(0,  8, -16) | move(0, 0, 1.38) | mat("glass", color=(0.70, 0.98, 0.92), ior=1.52, roughness=0.03)
+slab_top = _slab | rot(0, -8, -16) | move(0, 0, 1.86) | mat("chrome", color=(0.86, 0.90, 0.98), roughness=0.10)
+
+# Luminous core bars tucked along the front edge of each slab
+glow_low = box(1.30, 0.055, 0.05) | rot(0, -8, -16) | move(0.02, -0.22, 0.90) | mat("neon", color=(0.62, 0.28, 1.0), emissive=(0.62, 0.28, 1.0), emission=7.0)
+glow_mid = box(1.30, 0.055, 0.05) | rot(0,  8, -16) | move(0.02, -0.22, 1.38) | mat("neon", color=(0.08, 0.96, 0.60), emissive=(0.08, 0.96, 0.60), emission=7.5)
+glow_top = box(1.30, 0.055, 0.05) | rot(0, -8, -16) | move(0.02, -0.22, 1.86) | mat("neon", color=(0.05, 0.84, 1.0), emissive=(0.05, 0.84, 1.0), emission=6.5)
+
+# Intersecting precision orbital rings floating cleanly above the pedestal
+ring_a = torus(1.24, 0.030) | rot(62, 18, 0) | move(0, 0, 1.38) | mat("chrome", roughness=0.10)
+ring_b = torus(1.06, 0.022) | rot(-58, -22, 15) | move(0, 0, 1.38) | mat("gold", color=(0.98, 0.80, 0.44), roughness=0.16)
+
+# Orbiting blockchain micro-blocks
+_blk = box(0.21, 0.21, 0.21) | bevel(all, 0.03, segs=2)
+blk1 = _blk | rot(24, 32, 12) | move(-1.38, -0.32, 1.88) | mat("glass", color=(0.75, 0.62, 1.0), ior=1.5)
+blk2 = _blk | rot(-20, 18, 40) | move(1.42, 0.24, 0.92) | mat("chrome", roughness=0.14)
+blk3 = box(0.15, 0.15, 0.15) | bevel(all, 0.025, segs=2) | rot(35, -25, 20) | move(1.18, -0.52, 2.08) | mat("neon", color=(0.08, 0.96, 0.60), emissive=(0.08, 0.96, 0.60), emission=4.5)
+blk4 = box(0.14, 0.14, 0.14) | bevel(all, 0.02, segs=2) | rot(15, 45, -18) | move(-1.24, 0.48, 0.84) | mat("neon", color=(0.62, 0.28, 1.0), emissive=(0.62, 0.28, 1.0), emission=4.5)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.65, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+# Dramatic studio 3-point lighting with Solana teal & violet accents
+light("area", at=(-3.4, -3.8, 4.4), look=(0, 0, 1.32), size=2.6, power=280, color=(0.85, 0.96, 1.0))
+light("area", at=(3.8, -2.4, 2.5), look=(0, 0, 1.32), size=2.2, power=165, color=(0.72, 0.46, 1.0))
+light("area", at=(0.4, 3.8, 3.2), look=(0, 0, 1.38), size=2.0, power=190, color=(0.22, 1.0, 0.74))
+
+camera((3.35, -5.15, 2.55), (0, 0, 1.24), fov=33)
+render(size=(1280, 960), spp=192, bounces=8, tonemap="agx", bloom=0.20, lens=0.10)

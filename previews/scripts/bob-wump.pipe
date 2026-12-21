@@ -1,0 +1,30 @@
+# Wump: Solana Analytics & Signal Tracker — rising translucent & anodized signal bars with luminous beacon.
+smooth(35)
+
+# Sleek dark beveled analytics plinth
+deck = box(2.55, 1.45, 0.16, z0=0) | bevel(all, 0.04, segs=3) | mat("steel", color=(0.06, 0.07, 0.10), roughness=0.22, clearcoat=0.45)
+
+# Ascending 5-bar signal sculpture
+b1 = box(0.28, 0.28, 0.44, z0=0.16) | bevel(all, 0.035, segs=2) | move(-0.84, 0.0, 0) | mat("chrome", color=(0.30, 0.35, 0.48), roughness=0.16)
+b2 = box(0.28, 0.28, 0.72, z0=0.16) | bevel(all, 0.035, segs=2) | move(-0.42, 0.0, 0) | mat("glass", color=(0.45, 0.70, 1.0), ior=1.5, roughness=0.04)
+b3 = box(0.28, 0.28, 0.60, z0=0.16) | bevel(all, 0.035, segs=2) | move( 0.00, 0.0, 0) | mat("chrome", color=(0.48, 0.32, 0.85), roughness=0.14)
+b4 = box(0.28, 0.28, 1.06, z0=0.16) | bevel(all, 0.035, segs=2) | move( 0.42, 0.0, 0) | mat("glass", color=(0.20, 0.96, 0.72), ior=1.5, roughness=0.04)
+b5 = box(0.28, 0.28, 1.42, z0=0.16) | bevel(all, 0.035, segs=2) | move( 0.84, 0.0, 0) | mat("chrome", color=(0.14, 0.90, 0.60), roughness=0.12)
+
+# Glowing signal beacon above the peak bar + orbital radar rings
+beacon = sphere(0.15, segs=48, rings=24, at=(0.84, 0, 1.84)) | mat("neon", color=(0.08, 0.98, 0.62), emissive=(0.08, 0.98, 0.62), emission=8.0)
+pulse1 = torus(0.32, 0.016) | rot(18, -10, 0) | move(0.84, 0, 1.84) | mat("chrome", roughness=0.10)
+pulse2 = torus(0.46, 0.012) | rot(-15, 22, 0) | move(0.84, 0, 1.84) | mat("neon", color=(0.60, 0.32, 1.0), emissive=(0.60, 0.32, 1.0), emission=4.2)
+
+# Connecting signal rail along the front
+rail = box(2.1, 0.045, 0.045, at=(0, -0.52, 0.18)) | mat("neon", color=(0.08, 0.96, 0.62), emissive=(0.08, 0.96, 0.62), emission=4.0)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.6, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.0, -3.6, 3.8), look=(0.1, 0, 0.9), size=2.4, power=280, color=(0.88, 0.96, 1.0))
+light("area", at=(3.4, -2.0, 2.5), look=(0.2, 0, 0.9), size=2.0, power=160, color=(0.25, 1.0, 0.74))
+light("area", at=(-0.4, 3.6, 2.8), look=(0, 0, 0.95), size=2.0, power=150, color=(0.68, 0.44, 1.0))
+
+camera((2.65, -4.35, 2.22), (0.08, 0, 0.98), fov=33)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.20, lens=0.08)

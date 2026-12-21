@@ -1,0 +1,33 @@
+# Towack: Top-10 Award Agent Core — milled obsidian & gold octagonal award prism with glowing core.
+smooth(35)
+
+# Beveled dark pedestal
+base = cyl(1.22, 0.16, segs=64, z0=0) | bevel(top_rim, 0.035, segs=3) | mat("steel", color=(0.07, 0.08, 0.12), roughness=0.22, clearcoat=0.4)
+base_ring = torus(1.06, 0.018) | move(0, 0, 0.17) | mat("gold", color=(0.98, 0.78, 0.22), roughness=0.16)
+
+# Outer architectural cage: octagonal prism with wide precision-cut windows
+_outer = polygon(8, 0.74, 1.48, z0=0.16) | bevel(vertical, 0.055, segs=3)
+_cut_x = box(1.9, 0.58, 0.98, at=(0, 0, 0.90))
+_cut_y = box(0.58, 1.9, 0.98, at=(0, 0, 0.90))
+cage = _outer | cut(_cut_x) | cut(_cut_y) | mat("steel", color=(0.15, 0.17, 0.23), roughness=0.16, clearcoat=0.55)
+
+# Gold crown & collar rings
+collar_bot = torus(0.78, 0.038) | move(0, 0, 0.34) | mat("gold", color=(0.98, 0.78, 0.20), roughness=0.14)
+collar_top = torus(0.78, 0.038) | move(0, 0, 1.46) | mat("gold", color=(0.98, 0.78, 0.20), roughness=0.14)
+
+# Inner levitating autonomous agent core (faceted icosphere + glowing gold heart)
+shell = icosphere(0.38, subdiv=1) | move(0, 0, 0.90) | mat("glass", color=(1.0, 0.93, 0.74), ior=1.55, roughness=0.04)
+heart = sphere(0.21, segs=48, rings=24, at=(0, 0, 0.90)) | mat("neon", color=(1.0, 0.76, 0.12), emissive=(1.0, 0.74, 0.08), emission=9.5)
+
+# Floating gold halo above the prism
+halo = torus(0.52, 0.030) | rot(18, -12, 0) | move(0, 0, 1.88) | mat("gold", color=(1.0, 0.82, 0.24), roughness=0.12)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.6, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.0, -3.5, 3.8), look=(0, 0, 0.95), size=2.4, power=280, color=(1.0, 0.95, 0.85))
+light("area", at=(3.2, -2.2, 2.2), look=(0, 0, 0.95), size=2.0, power=145, color=(0.72, 0.84, 1.0))
+light("area", at=(0.0, 3.4, 2.8), look=(0, 0, 1.0), size=1.8, power=160, color=(1.0, 0.82, 0.35))
+
+camera((2.65, -3.95, 2.08), (0, 0, 0.96), fov=33)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.22, lens=0.08)
