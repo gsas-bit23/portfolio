@@ -1,6 +1,6 @@
-# Mateen Abbas — Portfolio
+# Mateen — Portfolio
 
-A static portfolio site for Mateen Abbas, a crypto builder working on Solana apps and AI agents. The 3D visuals, including the glass-and-neon hero scene and one scene for each project (Towack, Wump, Pumped or Dumped, Poolwise), were rendered with **Bob**, a small 3D modelling and rendering tool.
+A static portfolio site for Mateen, a crypto builder working on Solana apps and AI agents. The 3D visuals, including the glass-and-neon hero scene and one scene for each project (Towack, Wump, Pumped or Dumped, Poolwise), were rendered with **Bob**, a small 3D modelling and rendering tool.
 
 ## Structure
 
