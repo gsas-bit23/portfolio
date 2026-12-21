@@ -1,0 +1,31 @@
+# Stalkit: Private Solana perps — shielded obsidian prism vault with a watchful glowing eye, wrapped in privacy shield rings.
+smooth(35)
+
+# Dark beveled pedestal with luminous emerald rim
+base = cyl(1.30, 0.14, segs=96, z0=0) | bevel(top_rim, 0.035, segs=3) | mat("steel", color=(0.06, 0.07, 0.11), roughness=0.22, clearcoat=0.45)
+base_ring = torus(1.16, 0.020) | move(0, 0, 0.15) | mat("neon", color=(0.10, 0.98, 0.66), emissive=(0.10, 0.98, 0.66), emission=5.0)
+
+# Shielded obsidian prism vault (hexagonal), polished obsidian
+vault = polygon(6, 0.60, 1.46, z0=0.14) | bevel(all, 0.04, segs=3) | mat("steel", color=(0.16, 0.18, 0.26), roughness=0.08, clearcoat=1.0)
+
+# Glowing emerald seam rings hugging the vault
+seam_lo = torus(0.63, 0.016) | move(0, 0, 0.40) | mat("neon", color=(0.10, 0.98, 0.66), emissive=(0.10, 0.98, 0.66), emission=4.5)
+seam_hi = torus(0.63, 0.016) | move(0, 0, 1.36) | mat("neon", color=(0.66, 0.38, 1.0), emissive=(0.66, 0.38, 1.0), emission=4.0)
+
+# Watchful eye on the front face: glowing almond lens + dark obsidian pupil
+eye_glow = sphere(0.30, segs=64, rings=32) | scale(1.15, 0.30, 0.50) | move(0, -0.50, 0.90) | mat("neon", color=(0.20, 1.0, 0.76), emissive=(0.16, 1.0, 0.72), emission=5.5)
+pupil = sphere(0.10, segs=48, rings=24) | scale(0.55, 0.5, 1.0) | move(0, -0.575, 0.90) | mat("steel", color=(0.01, 0.012, 0.02), roughness=0.04, clearcoat=1.0)
+
+# Orbiting privacy shield rings around the vault
+ring_a = torus(1.00, 0.020) | rot(72, 12, 0) | move(0, 0, 0.90) | mat("chrome", color=(0.70, 0.78, 0.90), roughness=0.10)
+ring_b = torus(1.12, 0.014) | rot(-64, -22, 0) | move(0, 0, 0.90) | mat("neon", color=(0.66, 0.38, 1.0), emissive=(0.66, 0.38, 1.0), emission=4.2)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.6, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.0, -3.6, 3.8), look=(0, 0, 0.9), size=2.4, power=300, color=(0.88, 0.96, 1.0))
+light("area", at=(3.4, -2.0, 2.5), look=(0, 0, 0.9), size=2.0, power=170, color=(0.25, 1.0, 0.74))
+light("area", at=(-0.4, 3.6, 2.8), look=(0, 0, 0.95), size=2.0, power=170, color=(0.68, 0.44, 1.0))
+
+camera((2.65, -4.35, 2.22), (0, 0, 0.90), fov=33)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.20, lens=0.08)

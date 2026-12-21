@@ -1,0 +1,39 @@
+# Pinout: Call any TapeOut circuit on X Layer from Solidity, by name — glowing circuit chip with gold pins on all four sides and emissive traces.
+smooth(35)
+
+# Dark stage plinth
+stage = box(2.90, 1.90, 0.14, z0=0) | bevel(all, 0.04, segs=3) | mat("steel", color=(0.06, 0.07, 0.10), roughness=0.22, clearcoat=0.45)
+
+# Chip substrate board
+board = box(1.90, 1.40, 0.07, z0=0.14) | bevel(all, 0.02, segs=2) | mat("steel", color=(0.04, 0.15, 0.12), roughness=0.30, clearcoat=0.3)
+
+# Central processor package with beveled lid
+chip = box(0.80, 0.80, 0.18, z0=0.21) | bevel(all, 0.03, segs=3) | mat("steel", color=(0.10, 0.11, 0.15), roughness=0.18, clearcoat=0.7)
+lid = box(0.52, 0.52, 0.03, z0=0.39) | bevel(all, 0.01, segs=2) | mat("chrome", color=(0.55, 0.60, 0.72), roughness=0.14)
+core = box(0.22, 0.22, 0.02, z0=0.42) | mat("neon", color=(0.10, 0.98, 0.66), emissive=(0.10, 0.98, 0.66), emission=6.0)
+
+# Gold pins: four per side, raised above the board
+_px = box(0.26, 0.055, 0.05, z0=0.21)
+pins_l = _px | move(-0.53, -0.27, 0) | add(_px | move(-0.53, -0.09, 0)) | add(_px | move(-0.53, 0.09, 0)) | add(_px | move(-0.53, 0.27, 0)) | mat("gold", color=(0.98, 0.78, 0.22), roughness=0.18, emissive=(1.0, 0.76, 0.20), emission=0.9)
+pins_r = pins_l | rot(0, 0, 180) | mat("gold", color=(0.98, 0.78, 0.22), roughness=0.18, emissive=(1.0, 0.76, 0.20), emission=0.9)
+_py = box(0.055, 0.26, 0.05, z0=0.21)
+pins_f = _py | move(-0.27, -0.53, 0) | add(_py | move(-0.09, -0.53, 0)) | add(_py | move(0.09, -0.53, 0)) | add(_py | move(0.27, -0.53, 0)) | mat("gold", color=(0.98, 0.78, 0.22), roughness=0.18, emissive=(1.0, 0.76, 0.20), emission=0.9)
+pins_b = pins_f | rot(0, 0, 180) | mat("gold", color=(0.98, 0.78, 0.22), roughness=0.18, emissive=(1.0, 0.76, 0.20), emission=0.9)
+
+# Glowing traces from each pin out toward the board edge
+_tx = box(0.26, 0.022, 0.012, z0=0.21)
+tr_l = _tx | move(-0.79, -0.27, 0) | add(_tx | move(-0.79, -0.09, 0)) | add(_tx | move(-0.79, 0.09, 0)) | add(_tx | move(-0.79, 0.27, 0)) | mat("neon", color=(0.20, 1.0, 0.80), emissive=(0.16, 1.0, 0.76), emission=4.5)
+tr_r = tr_l | rot(0, 0, 180) | mat("neon", color=(0.66, 0.38, 1.0), emissive=(0.66, 0.38, 1.0), emission=4.5)
+_ty = box(0.022, 0.10, 0.012, z0=0.21)
+tr_f = _ty | move(-0.27, -0.71, 0) | add(_ty | move(-0.09, -0.71, 0)) | add(_ty | move(0.09, -0.71, 0)) | add(_ty | move(0.27, -0.71, 0)) | mat("neon", color=(0.10, 0.88, 1.0), emissive=(0.0, 0.86, 1.0), emission=4.5)
+tr_b = tr_f | rot(0, 0, 180) | mat("neon", color=(0.10, 0.88, 1.0), emissive=(0.0, 0.86, 1.0), emission=4.5)
+
+ground(color=(0.018, 0.022, 0.036), roughness=0.22)
+world(top=(0.012, 0.015, 0.028), horizon=(0.018, 0.022, 0.038), bottom=(0.010, 0.012, 0.020), strength=0.6, fog=0.05, fog_color=(0.016, 0.020, 0.034), fog_height=4.0)
+
+light("area", at=(-3.0, -3.6, 3.8), look=(0.1, 0, 0.4), size=2.4, power=300, color=(0.88, 0.96, 1.0))
+light("area", at=(3.4, -2.0, 2.5), look=(0.2, 0, 0.4), size=2.0, power=170, color=(0.25, 1.0, 0.74))
+light("area", at=(0.4, -3.6, 2.8), look=(0, 0, 0.3), size=2.4, power=200, color=(0.80, 0.70, 1.0))
+
+camera((-1.70, 2.40, 4.40), (0, 0, 0.20), fov=34)
+render(size=(800, 600), spp=160, bounces=8, tonemap="agx", bloom=0.20, lens=0.08)
